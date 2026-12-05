@@ -53,6 +53,7 @@ from .const import (
     CONF_REMOVE_CAMERAS,
     CONF_SUPPORTING_AREA_ENTITY,
     CONF_SUPPORTING_FLOOR_ENTITY,
+    CONF_SUPPORTING_SETTLE,
     CONF_SNAPSHOT_SIZE,
     CONF_SNAPSHOT_SOURCE,
     CONF_TTL,
@@ -66,11 +67,14 @@ from .const import (
     DEFAULT_SNAPSHOT_SIZE,
     DESCRIPTION_TEMPLATE_EXAMPLE,
     DEFAULT_SNAPSHOT_SOURCE,
+    DEFAULT_SUPPORTING_SETTLE_SECONDS,
     DEFAULT_TTL_MINUTES,
     DOMAIN,
     ERR_NO_CAMERAS,
     MAX_COOLDOWN_SECONDS,
+    MAX_SUPPORTING_SETTLE_SECONDS,
     MAX_TTL_MINUTES,
+    MIN_SUPPORTING_SETTLE_SECONDS,
     PEOPLE_DIR,
     SNAPSHOT_SIZES,
     SNAPSHOT_SOURCES,
@@ -103,6 +107,15 @@ _PERSON_SCHEMA = probatio.Schema(
         # Any integration fits (ADR 0008), so no domain filter.
         probatio.Optional(CONF_SUPPORTING_AREA_ENTITY): EntitySelector(),
         probatio.Optional(CONF_SUPPORTING_FLOOR_ENTITY): EntitySelector(),
+        probatio.Optional(
+            CONF_SUPPORTING_SETTLE, default=DEFAULT_SUPPORTING_SETTLE_SECONDS
+        ): NumberSelector(
+            NumberSelectorConfig(
+                min=MIN_SUPPORTING_SETTLE_SECONDS,
+                max=MAX_SUPPORTING_SETTLE_SECONDS,
+                mode=NumberSelectorMode.BOX,
+            )
+        ),
         probatio.Optional(CONF_DESCRIPTION): TextSelector(
             TextSelectorConfig(multiline=True)
         ),
@@ -486,6 +499,11 @@ class PersonSubentryFlow(ConfigSubentryFlow):
         data: dict[str, Any] = {
             CONF_PERSON_NAME: name,
             CONF_TTL: int(user_input.get(CONF_TTL, DEFAULT_TTL_MINUTES)),
+            CONF_SUPPORTING_SETTLE: int(
+                user_input.get(
+                    CONF_SUPPORTING_SETTLE, DEFAULT_SUPPORTING_SETTLE_SECONDS
+                )
+            ),
         }
         if authoritative:
             data[CONF_AUTHORITATIVE_TRACKER] = authoritative

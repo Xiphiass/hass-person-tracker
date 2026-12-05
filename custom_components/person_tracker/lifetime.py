@@ -21,9 +21,10 @@ The current camera sighting leads; once it is not current, a supporting
 tracker that resolves to an area leads instead (ADR 0008). A supporting
 floor alone gives no presence. The supporting tracker also leads over a
 current sighting after a settled move the cameras did not see (Issue #31):
-its area changed after the sighting, differs from the camera's area, and
-has held for the settle period, and the cameras are done verifying it
-(ADR 0013): until then the camera keeps leading. The authoritative tracker
+its area changed after the sighting (or shortly before it, an early move,
+ADR 0014), differs from the camera's area, and has held for the settle
+period since, and the cameras are done verifying it (ADR 0013): until then
+the camera keeps leading. The authoritative tracker
 reporting the person away outranks both: no source leads and the tracker is
 ``unknown``.
 """
@@ -65,6 +66,30 @@ def authoritative_reports_away(state: str | None) -> bool:
     return state != STATE_HOME
 
 
+def move_start(
+    *,
+    last_seen: datetime | None,
+    supporting_changed: datetime | None,
+    early: timedelta,
+) -> datetime | None:
+    """When a supporting area change counts as a move from, if it is one.
+
+    A change after the last camera sighting (*supporting_changed* is its
+    entity's ``last_changed``) is a move from that change. A change at most
+    *early* before the sighting is an early move (ADR 0014): the person was
+    passing the camera on the way, so it counts from the sighting. An older
+    change is the area the camera just proved wrong: no move. Without any
+    sighting, every change is a move from that change.
+    """
+    if supporting_changed is None:
+        return None
+    if last_seen is None or supporting_changed > last_seen:
+        return supporting_changed
+    if last_seen - supporting_changed <= early:
+        return last_seen
+    return None
+
+
 def supporting_moved(
     *,
     last_seen: datetime | None,
@@ -72,29 +97,26 @@ def supporting_moved(
     supporting_area_id: str | None,
     supporting_changed: datetime | None,
     settle: timedelta,
+    early: timedelta,
     now: datetime,
     verifying: bool = False,
 ) -> bool:
     """Whether the person moved somewhere the cameras did not see.
 
-    True when the supporting area changed after the last camera sighting
-    (*supporting_changed* is its entity's ``last_changed``), differs from
-    the camera's area, and has held for *settle* as of *now*. A supporting
-    area that disagreed since before the sighting is the one the camera just
-    proved wrong, so it is no move. Nor is a move while the cameras are
-    still *verifying* it (ADR 0013): it may yet be proved wrong.
+    True when the supporting area change is a move (see ``move_start``),
+    the area differs from the camera's, and the move has held for *settle*
+    as of *now*. Not while the cameras are still *verifying* it (ADR 0013):
+    it may yet be proved wrong.
     """
-    if (
-        verifying
-        or last_seen is None
-        or supporting_area_id is None
-        or supporting_changed is None
-    ):
+    if verifying or last_seen is None or supporting_area_id is None:
         return False
+    start = move_start(
+        last_seen=last_seen, supporting_changed=supporting_changed, early=early
+    )
     return (
-        supporting_changed > last_seen
+        start is not None
         and supporting_area_id != camera_area_id
-        and now - supporting_changed >= settle
+        and now - start >= settle
     )
 
 

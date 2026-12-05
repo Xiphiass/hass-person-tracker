@@ -133,12 +133,14 @@
             "authoritative_tracker": "Authoritative tracker (optional)",
             "supporting_area_entity": "Supporting area entity (optional)",
             "supporting_floor_entity": "Supporting floor entity (optional)",
+            "supporting_settle": "Supporting settle period (seconds)",
             "description": "Description (optional)"
           },
           "data_description": {
             "description": "Visible features to tell people apart, e.g. age, height, build. Can rule someone out (adult vs. child). Supports templates: {template_example}",
             "supporting_area_entity": "A lower-priority, room-level location source, e.g. a BLE tracker's area sensor. Its state names an area (ID, name or alias).",
-            "supporting_floor_entity": "Its state names a floor (ID, name or alias). Without it, the floor of the supporting area is used."
+            "supporting_floor_entity": "Its state names a floor (ID, name or alias). Without it, the floor of the supporting area is used.",
+            "supporting_settle": "How long the supporting area must hold a new area before it takes over from a current camera sighting. A change up to 30 s before the last sighting counts from the sighting, as the person was passing the camera on the way. Shorter follows real moves sooner; longer ignores more BLE jitter. Only used with a supporting area entity."
           }
         },
         "reconfigure": {
@@ -150,12 +152,14 @@
             "authoritative_tracker": "Authoritative tracker (optional)",
             "supporting_area_entity": "Supporting area entity (optional)",
             "supporting_floor_entity": "Supporting floor entity (optional)",
+            "supporting_settle": "Supporting settle period (seconds)",
             "description": "Description (optional)"
           },
           "data_description": {
             "description": "Visible features to tell people apart, e.g. age, height, build. Can rule someone out (adult vs. child). Supports templates: {template_example}",
             "supporting_area_entity": "A lower-priority, room-level location source, e.g. a BLE tracker's area sensor. Its state names an area (ID, name or alias).",
-            "supporting_floor_entity": "Its state names a floor (ID, name or alias). Without it, the floor of the supporting area is used."
+            "supporting_floor_entity": "Its state names a floor (ID, name or alias). Without it, the floor of the supporting area is used.",
+            "supporting_settle": "How long the supporting area must hold a new area before it takes over from a current camera sighting. A change up to 30 s before the last sighting counts from the sighting, as the person was passing the camera on the way. Shorter follows real moves sooner; longer ignores more BLE jitter. Only used with a supporting area entity."
           }
         }
       },

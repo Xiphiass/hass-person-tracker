@@ -39,6 +39,7 @@ from .const import (
     CONF_RECHECK,
     CONF_SUPPORTING_AREA_ENTITY,
     CONF_SUPPORTING_FLOOR_ENTITY,
+    CONF_SUPPORTING_SETTLE,
     CONF_SNAPSHOT_SIZE,
     CONF_SNAPSHOT_SOURCE,
     CONF_TTL,
@@ -50,6 +51,7 @@ from .const import (
     DEFAULT_MOVE_CHECK,
     DEFAULT_RECHECK,
     DEFAULT_SNAPSHOT_SIZE,
+    DEFAULT_SUPPORTING_SETTLE_SECONDS,
     DEFAULT_SNAPSHOT_SOURCE,
     DEFAULT_TTL_MINUTES,
     DOMAIN,
@@ -150,6 +152,11 @@ async def _async_build_entry_data(
             description=subentry.data.get(CONF_DESCRIPTION),
             supporting_area_entity=subentry.data.get(CONF_SUPPORTING_AREA_ENTITY),
             supporting_floor_entity=subentry.data.get(CONF_SUPPORTING_FLOOR_ENTITY),
+            supporting_settle_seconds=int(
+                subentry.data.get(
+                    CONF_SUPPORTING_SETTLE, DEFAULT_SUPPORTING_SETTLE_SECONDS
+                )
+            ),
         )
         person.reference_images = await hass.async_add_executor_job(
             discover_reference_images, hass, person.name

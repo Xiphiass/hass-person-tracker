@@ -19,6 +19,7 @@ from .const import (
     DEFAULT_RECHECK,
     DEFAULT_SNAPSHOT_SIZE,
     DEFAULT_SNAPSHOT_SOURCE,
+    DEFAULT_SUPPORTING_SETTLE_SECONDS,
     DEFAULT_TTL_MINUTES,
     DOMAIN,
 )
@@ -54,6 +55,8 @@ class Person:
     # HA area and an HA floor.
     supporting_area_entity: str | None = None
     supporting_floor_entity: str | None = None
+    # How long a supporting area must hold before a move leads (ADR 0014).
+    supporting_settle_seconds: int = DEFAULT_SUPPORTING_SETTLE_SECONDS
     reference_images: list[Path] = field(default_factory=list)
 
     # Detection results — filled in by later tickets.
@@ -75,6 +78,11 @@ class Person:
     def ttl(self) -> timedelta:
         """How long a sighting stays valid before the state becomes unknown."""
         return timedelta(minutes=self.ttl_minutes)
+
+    @property
+    def supporting_settle(self) -> timedelta:
+        """How long a supporting area must hold before a move leads."""
+        return timedelta(seconds=self.supporting_settle_seconds)
 
     @property
     def device_info(self) -> DeviceInfo:

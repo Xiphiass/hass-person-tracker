@@ -133,12 +133,14 @@
             "authoritative_tracker": "Maßgeblicher Tracker (optional)",
             "supporting_area_entity": "Unterstützende Bereichs-Entität (optional)",
             "supporting_floor_entity": "Unterstützende Etagen-Entität (optional)",
+            "supporting_settle": "Wartezeit für Bereichswechsel des unterstützenden Trackers (Sekunden)",
             "description": "Beschreibung (optional)"
           },
           "data_description": {
             "description": "Sichtbare Merkmale zur Unterscheidung, z. B. Alter, Größe, Statur. Kann jemanden ausschließen (Erwachsener vs. Kind). Unterstützt Templates: {template_example}",
             "supporting_area_entity": "Eine nachrangige Standortquelle auf Raumebene, z. B. der Bereichssensor eines BLE-Trackers. Ihr Zustand nennt einen Bereich (ID, Name oder Alias).",
-            "supporting_floor_entity": "Ihr Zustand nennt eine Etage (ID, Name oder Alias). Ohne sie wird die Etage des unterstützenden Bereichs verwendet."
+            "supporting_floor_entity": "Ihr Zustand nennt eine Etage (ID, Name oder Alias). Ohne sie wird die Etage des unterstützenden Bereichs verwendet.",
+            "supporting_settle": "So lange muss der unterstützende Bereich einen neuen Bereich halten, bevor er eine aktuelle Kamerasichtung ablöst. Ein Wechsel bis zu 30 s vor der letzten Sichtung zählt ab der Sichtung, da die Person unterwegs an der Kamera vorbeiging. Kürzer folgt echten Wechseln schneller; länger ignoriert mehr BLE-Schwankungen. Wirkt nur mit einer unterstützenden Bereichs-Entität."
           }
         },
         "reconfigure": {
@@ -150,12 +152,14 @@
             "authoritative_tracker": "Maßgeblicher Tracker (optional)",
             "supporting_area_entity": "Unterstützende Bereichs-Entität (optional)",
             "supporting_floor_entity": "Unterstützende Etagen-Entität (optional)",
+            "supporting_settle": "Wartezeit für Bereichswechsel des unterstützenden Trackers (Sekunden)",
             "description": "Beschreibung (optional)"
           },
           "data_description": {
             "description": "Sichtbare Merkmale zur Unterscheidung, z. B. Alter, Größe, Statur. Kann jemanden ausschließen (Erwachsener vs. Kind). Unterstützt Templates: {template_example}",
             "supporting_area_entity": "Eine nachrangige Standortquelle auf Raumebene, z. B. der Bereichssensor eines BLE-Trackers. Ihr Zustand nennt einen Bereich (ID, Name oder Alias).",
-            "supporting_floor_entity": "Ihr Zustand nennt eine Etage (ID, Name oder Alias). Ohne sie wird die Etage des unterstützenden Bereichs verwendet."
+            "supporting_floor_entity": "Ihr Zustand nennt eine Etage (ID, Name oder Alias). Ohne sie wird die Etage des unterstützenden Bereichs verwendet.",
+            "supporting_settle": "So lange muss der unterstützende Bereich einen neuen Bereich halten, bevor er eine aktuelle Kamerasichtung ablöst. Ein Wechsel bis zu 30 s vor der letzten Sichtung zählt ab der Sichtung, da die Person unterwegs an der Kamera vorbeiging. Kürzer folgt echten Wechseln schneller; länger ignoriert mehr BLE-Schwankungen. Wirkt nur mit einer unterstützenden Bereichs-Entität."
           }
         }
       },

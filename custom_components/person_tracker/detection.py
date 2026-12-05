@@ -20,8 +20,9 @@ leads after a move is left out (Issue #33 / ADR 0008): the re-check would
 snapshot the camera they left.
 
 Move verification (ADR 0013): once the supporting area settles on a new
-area, and no camera sighting is newer than that change, the cameras verify
-the move before the supporting tracker may take the lead. While the camera
+area (after the person's settle period, counted from the sighting for an
+early move, ADR 0014), and no camera sighting proved it wrong, the cameras
+verify the move before the supporting tracker may take the lead. While the camera
 sighting is current, the person's last camera is asked first whether they
 are still there (an old camera check, worded like the re-check); a
 confirmation is a normal sighting and the move is overruled. Otherwise every
@@ -109,7 +110,6 @@ from .const import (
     STREAM_FRAME_FFMPEG_OUTPUT,
     SIGNAL_TRACKER_UPDATE_PERSON,
     MOVE_CHECK_GROUP_SECONDS,
-    SUPPORTING_SETTLE_SECONDS,
     UNKNOWN_SNAPSHOT_CLEANUP_HOURS,
     UNKNOWN_SNAPSHOT_RETENTION_DAYS,
 )
@@ -121,7 +121,8 @@ from .helpers import (
     get_camera_area,
     get_entity_area_id,
     get_leading_source,
-    get_supporting_changed,
+    get_move_settles,
+    get_move_start,
     get_supporting_location,
     resolve_supporting_area,
     purge_unknown_snapshots,
@@ -842,7 +843,11 @@ class DetectionCoordinator:
                 continue
             state = self._hass.states.get(person.supporting_area_entity)
             area = resolve_supporting_area(self._hass, state)
-            if state is not None and area is not None and not _settled(state, now):
+            if (
+                state is not None
+                and area is not None
+                and not _settled(state, person, now)
+            ):
                 self._settled_areas[person.subentry_id] = None
                 self._schedule_move_check(person, state)
             else:
@@ -887,10 +892,14 @@ class DetectionCoordinator:
         lead from a current camera sighting before the cameras had their say.
         """
         person.move_verifying = state.last_changed
+        self._set_move_check_timer(
+            person, state.last_changed + person.supporting_settle
+        )
+
+    def _set_move_check_timer(self, person: Person, due: datetime) -> None:
+        """Run *person*'s move verification at *due*; keeps the token."""
         self._move_check_timers[person.subentry_id] = async_track_point_in_utc_time(
-            self._hass,
-            partial(self._async_on_move_check_due, person),
-            state.last_changed + timedelta(seconds=SUPPORTING_SETTLE_SECONDS),
+            self._hass, partial(self._async_on_move_check_due, person), due
         )
 
     def _cancel_move_check(self, person: Person) -> None:
@@ -917,13 +926,11 @@ class DetectionCoordinator:
         That is while the supporting tracker would lead once the move is
         verified (so not when the authoritative tracker reports them away,
         nor when a current camera sighting already places them there) and no
-        camera sighting is newer than the move. The caller decides whether
-        the move has settled.
+        camera sighting proved the supporting area wrong (``move_start``: a
+        change shortly before the sighting is an early move, ADR 0014). The
+        caller decides whether the move has settled.
         """
-        changed = get_supporting_changed(self._hass, person)
-        if changed is None or (
-            person.last_seen is not None and person.last_seen >= changed
-        ):
+        if get_move_start(self._hass, person) is None:
             return None
         area, _ = get_supporting_location(self._hass, person)
         if (
@@ -942,6 +949,12 @@ class DetectionCoordinator:
         confirmed the person somewhere.
         """
         self._move_check_timers.pop(person.subentry_id, None)
+        # An early move (ADR 0014) settles counted from the sighting, which
+        # may be later than the change: wait until then, still verifying.
+        settles = get_move_settles(self._hass, person)
+        if settles is not None and settles > dt_util.now():
+            self._set_move_check_timer(person, settles)
+            return
         tokens = {person.subentry_id: person.move_verifying}
         people = [person]
         try:
@@ -955,9 +968,8 @@ class DetectionCoordinator:
                 if (
                     other is person
                     or other.subentry_id not in self._move_check_timers
-                    or (changed := get_supporting_changed(self._hass, other)) is None
-                    or changed + timedelta(seconds=SUPPORTING_SETTLE_SECONDS)
-                    > now + window
+                    or (other_settles := get_move_settles(self._hass, other)) is None
+                    or other_settles > now + window
                     or (other_area := self._move_check_area(other)) is None
                     or other_area.id != area.id
                 ):
@@ -1401,9 +1413,9 @@ def _with_reference_images(people: list[Person]) -> list[Person]:
     return [person for person in people if person.reference_images]
 
 
-def _settled(state: State, now: datetime) -> bool:
-    """Whether a supporting area *state* has held for the settle period."""
-    return now - state.last_changed >= timedelta(seconds=SUPPORTING_SETTLE_SECONDS)
+def _settled(state: State, person: Person, now: datetime) -> bool:
+    """Whether a supporting area *state* has held for *person*'s settle period."""
+    return now - state.last_changed >= person.supporting_settle
 
 
 def _find_person(people: list[Person], name: str) -> Person | None:

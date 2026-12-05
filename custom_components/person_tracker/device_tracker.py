@@ -16,7 +16,8 @@ not current, a supporting area keeps the state "home" with ``area`` and
 ``floor`` from the supporting tracker, and ``source`` names which source
 leads (Issue #30); the ``last_*`` attributes stay the camera's. The
 supporting tracker also leads over a current sighting once its area changed
-after the sighting, has held for a settle period (Issue #31) and no camera
+after the sighting (or just before it, ADR 0014), has held for the
+person's settle period (Issue #31) and no camera
 confirmed the person when the move was verified (ADR 0013); the detection
 coordinator re-publishes when that verification ends.
 The entity picture mirrors the picture of the HA person that tracks this
@@ -61,11 +62,10 @@ from .const import (
     ATTR_SUPPORTING_FLOOR_ID,
     DOMAIN,
     SIGNAL_TRACKER_UPDATE_PERSON,
-    SUPPORTING_SETTLE_SECONDS,
 )
 from .helpers import (
     get_leading_source,
-    get_supporting_changed,
+    get_move_settles,
     get_supporting_location,
 )
 from .lifetime import SOURCE_CAMERA, SOURCE_SUPPORTING
@@ -216,23 +216,18 @@ class PersonTrackerEntity(BaseScannerEntity):
 
         Like the TTL timer, it only wakes the state property; whether the
         settled area leads is decided by ``lifetime.supporting_moved``
-        (Issue #31 / ADR 0008).
+        (Issue #31 / ADR 0008). A new sighting may move or cancel it (an
+        early move counts from the sighting, ADR 0014).
         """
         if self._unsub_settle is not None:
             self._unsub_settle()
             self._unsub_settle = None
-        if (changed := self._supporting_changed()) is None:
-            return
-        settled = changed + timedelta(seconds=SUPPORTING_SETTLE_SECONDS)
-        if settled <= dt_util.now():
+        settled = get_move_settles(self.hass, self._person)
+        if settled is None or settled <= dt_util.now():
             return
         self._unsub_settle = async_track_point_in_utc_time(
             self.hass, self._async_handle_settle, settled
         )
-
-    def _supporting_changed(self) -> datetime | None:
-        """When the supporting area entity last changed state, if known."""
-        return get_supporting_changed(self.hass, self._person)
 
     @callback
     def _async_republish(self, *_: Any) -> None:

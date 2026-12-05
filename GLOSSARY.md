@@ -48,6 +48,12 @@ An optional external device_tracker per Person (e.g. their phone) that outranks 
 An optional, lower-priority, room-level location source per Person (e.g. a BLE tracker), configured as an area entity and/or a floor entity. The camera sighting outranks it, and the Authoritative tracker can demote it. It leads once the camera sighting has expired, or after a move the cameras did not confirm (ADR 0013), and it can raise an Identification's confidence (ADR 0008, ADR 0009). One per Person.
 _Avoid_: secondary tracker, BLE tracker (BLE is one example)
 
+**Settle period**:
+How long a Supporting tracker's new area must hold before the move counts, set per Person (default 60 s). A move counts from its change, or from the last sighting for an Early move (ADR 0014).
+
+**Early move**:
+A Supporting tracker change at most 30 s before the last camera sighting: the Person was passing the camera on the way. It is a move, and its Settle period runs from the sighting; an older change is the area the camera proved wrong (ADR 0014).
+
 **Re-check**:
 An Identification run shortly before a Person's sighting expires, on the Person's last camera and asking about that Person only. A confirmation refreshes the sighting; anything else lets it expire (ADR 0007). Skipped while the Supporting tracker leads after a move (ADR 0008), since the Old camera check already asked that camera.
 _Avoid_: poll, refresh

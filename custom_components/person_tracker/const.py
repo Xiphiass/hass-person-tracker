@@ -27,6 +27,7 @@ CONF_PERSON_NAME = "name"
 CONF_TTL = "ttl"
 CONF_AUTHORITATIVE_TRACKER = "authoritative_tracker"
 CONF_DESCRIPTION = "description"
+CONF_SUPPORTING_SETTLE = "supporting_settle"
 # Supporting tracker (ADR 0008): entities whose states name an HA area and an
 # HA floor, both optional.
 CONF_SUPPORTING_AREA_ENTITY = "supporting_area_entity"
@@ -55,10 +56,18 @@ DEFAULT_MIN_CONFIDENCE = 0.7
 # AI call, and people of the same camera due within that window share one run.
 DEFAULT_RECHECK = True
 RECHECK_LEAD_SECONDS = 60
-# Supporting tracker (ADR 0008): a supporting area that changed after the
-# last camera sighting and has held this long leads over the current sighting,
-# because the person moved somewhere the cameras did not see.
-SUPPORTING_SETTLE_SECONDS = 120
+# Supporting tracker (ADR 0008 / ADR 0014): a supporting area that changed
+# after the last camera sighting and has held this long leads over the current
+# sighting, because the person moved somewhere the cameras did not see. Set
+# per person.
+DEFAULT_SUPPORTING_SETTLE_SECONDS = 60
+MIN_SUPPORTING_SETTLE_SECONDS = 10
+MAX_SUPPORTING_SETTLE_SECONDS = 600
+# Early move (ADR 0014): a supporting area that changed at most this long
+# before the last camera sighting is a move under way while the person walked
+# past the camera, not the area the camera proved wrong. It settles counted
+# from the sighting.
+SUPPORTING_EARLY_MOVE_SECONDS = 30
 # Move check (Issue #34 / ADR 0008): once a supporting move has settled into an
 # area with cameras, and no camera has confirmed it, those cameras are asked
 # about the moved person. On by default.

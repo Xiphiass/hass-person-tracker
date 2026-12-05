@@ -316,3 +316,48 @@ async def test_return_to_the_settled_area_is_verified_against_a_sighting(
             attrs = _tracker_attributes(hass, "Alice")
             assert attrs[ATTR_SOURCE] == "camera"
             assert attrs[ATTR_AREA] == "Garden"
+
+
+async def test_early_move_is_verified_a_settle_period_after_the_sighting(
+    hass: HomeAssistant, default_ai_task: None, reference_images_dir: Path, freezer
+) -> None:
+    """BLE reaches the Bedroom 4 s before the front door sees Alice (ADR 0014).
+
+    She was passing the camera on her way, so the change is an early move:
+    the old camera check runs a settle period after the sighting, not after
+    the change, and on a miss the supporting tracker leads.
+    """
+    _house(hass)
+    hass.states.async_set(TRIGGER, "off")
+    hass.states.async_set(AREA_ENTITY, "Garden")
+
+    with (
+        _mock_ai(_ai_result(["Alice"]), _nobody_known()) as ai_mock,
+        _mock_image() as image_mock,
+    ):
+        async with setup_entry(
+            hass,
+            entry_data(cooldown_seconds=30),
+            people=[person("Alice", supporting_area_entity=AREA_ENTITY)],
+        ):
+            _add_reference(reference_images_dir, "Alice")
+            moved = dt_util.now()
+            hass.states.async_set(AREA_ENTITY, "Bedroom")
+            await _move_to(hass, freezer, moved + timedelta(seconds=4))
+            seen = dt_util.now()
+            await _fire_edge(hass)
+            assert ai_mock.await_count == 1
+
+            # Settled as counted from the change: still waiting.
+            await _move_to(hass, freezer, moved + SETTLE)
+            await _move_to(hass, freezer, seen + SETTLE - timedelta(seconds=1))
+            assert ai_mock.await_count == 1
+            assert _tracker_attributes(hass, "Alice")[ATTR_SOURCE] == "camera"
+
+            await _move_to(hass, freezer, seen + SETTLE)
+            assert ai_mock.await_count == 2
+            assert const.AI_TASK_RECHECK_INSTRUCTIONS in _instructions(ai_mock, 1)
+            assert image_mock.call_args.args[1] == CAMERA
+            attrs = _tracker_attributes(hass, "Alice")
+            assert attrs[ATTR_SOURCE] == AREA_ENTITY
+            assert attrs[ATTR_AREA] == "Bedroom"
