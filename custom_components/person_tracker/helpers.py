@@ -33,7 +33,7 @@ from .const import (
     REFERENCE_IMAGE_MAX_SIZE,
     SNAPSHOT_JPEG_QUALITY,
     SNAPSHOT_SIZE_NATIVE,
-    SUPPORTING_SETTLE_SECONDS,
+    SUPPORTING_EARLY_MOVE_SECONDS,
     THUMBNAIL_MIN_BOX_AREA,
     THUMBNAIL_PADDING,
     THUMBNAILS_DIR,
@@ -43,6 +43,7 @@ from .lifetime import (
     authoritative_reports_away,
     is_expired,
     leading_source,
+    move_start,
     supporting_moved,
 )
 from .models import Person, person_slug
@@ -148,6 +149,25 @@ def get_supporting_changed(hass: HomeAssistant, person: Person) -> datetime | No
     return state.last_changed
 
 
+def get_move_start(hass: HomeAssistant, person: Person) -> datetime | None:
+    """When *person*'s supporting area change counts as a move from, if any.
+
+    The rule is ``lifetime.move_start``, early moves included (ADR 0014).
+    """
+    return move_start(
+        last_seen=person.last_seen,
+        supporting_changed=get_supporting_changed(hass, person),
+        early=timedelta(seconds=SUPPORTING_EARLY_MOVE_SECONDS),
+    )
+
+
+def get_move_settles(hass: HomeAssistant, person: Person) -> datetime | None:
+    """When *person*'s supporting move has held for their settle period."""
+    if (start := get_move_start(hass, person)) is None:
+        return None
+    return start + person.supporting_settle
+
+
 def is_authoritative_away(hass: HomeAssistant, person: Person) -> bool:
     """Whether *person*'s authoritative tracker reports them away."""
     if not person.authoritative_tracker:
@@ -183,7 +203,8 @@ def get_leading_source(
             camera_area_id=person.area_id,
             supporting_area_id=supporting_area.id if supporting_area else None,
             supporting_changed=get_supporting_changed(hass, person),
-            settle=timedelta(seconds=SUPPORTING_SETTLE_SECONDS),
+            settle=person.supporting_settle,
+            early=timedelta(seconds=SUPPORTING_EARLY_MOVE_SECONDS),
             now=now,
             # The cameras are still verifying the move (ADR 0013).
             verifying=person.move_verifying is not None and not as_if_verified,

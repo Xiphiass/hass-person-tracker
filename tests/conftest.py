@@ -129,6 +129,7 @@ def person(
     description: str | None = None,
     supporting_area_entity: str | None = None,
     supporting_floor_entity: str | None = None,
+    supporting_settle: int | None = None,
 ) -> ConfigSubentryData:
     """Build a person subentry."""
     data: dict[str, Any] = {const.CONF_PERSON_NAME: name, const.CONF_TTL: ttl}
@@ -140,6 +141,8 @@ def person(
         data[const.CONF_SUPPORTING_AREA_ENTITY] = supporting_area_entity
     if supporting_floor_entity:
         data[const.CONF_SUPPORTING_FLOOR_ENTITY] = supporting_floor_entity
+    if supporting_settle is not None:
+        data[const.CONF_SUPPORTING_SETTLE] = supporting_settle
     return ConfigSubentryData(
         data=data,
         subentry_type=const.SUBENTRY_PERSON,

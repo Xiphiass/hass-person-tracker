@@ -520,6 +520,7 @@ async def test_add_person(
         assert bob.data == {
             const.CONF_PERSON_NAME: "Bob",
             const.CONF_TTL: 45,
+            const.CONF_SUPPORTING_SETTLE: 60,
             const.CONF_AUTHORITATIVE_TRACKER: "device_tracker.bob_phone",
         }
         assert entry.runtime_data.person_names == {"Alice", "Bob"}
@@ -529,11 +530,15 @@ async def test_add_person(
 async def test_add_person_default_ttl(
     hass: HomeAssistant, default_ai_task: None, cameras: None
 ) -> None:
-    """TTL defaults to 30 minutes."""
+    """TTL defaults to 30 minutes, the supporting settle period to 60 s."""
     async with setup_entry(hass, people=[]) as entry:
         result = await _init_person_flow(hass, entry)
         result = await _configure_person(hass, result, {const.CONF_PERSON_NAME: "Bob"})
-        assert result["data"] == {const.CONF_PERSON_NAME: "Bob", const.CONF_TTL: 30}
+        assert result["data"] == {
+            const.CONF_PERSON_NAME: "Bob",
+            const.CONF_TTL: 30,
+            const.CONF_SUPPORTING_SETTLE: 60,
+        }
         # Adding Bob scheduled an entry reload; let it finish so teardown
         # unloads a settled (not mid-setup) entry.
         await hass.async_block_till_done()
@@ -625,7 +630,7 @@ async def test_add_person_invalid_authoritative_tracker(
 async def test_add_person_supporting_tracker(
     hass: HomeAssistant, default_ai_task: None, cameras: None
 ) -> None:
-    """The supporting area and floor entities are stored on the person."""
+    """The supporting entities and settle period are stored on the person."""
     hass.states.async_set("sensor.bob_area", "Kitchen")
     hass.states.async_set("sensor.bob_floor", "Ground Floor")
     async with setup_entry(hass, people=[]) as entry:
@@ -637,12 +642,14 @@ async def test_add_person_supporting_tracker(
                 const.CONF_PERSON_NAME: "Bob",
                 const.CONF_SUPPORTING_AREA_ENTITY: "sensor.bob_area",
                 const.CONF_SUPPORTING_FLOOR_ENTITY: "sensor.bob_floor",
+                const.CONF_SUPPORTING_SETTLE: 45,
             },
         )
         assert result["type"] is FlowResultType.CREATE_ENTRY
         assert result["data"] == {
             const.CONF_PERSON_NAME: "Bob",
             const.CONF_TTL: 30,
+            const.CONF_SUPPORTING_SETTLE: 45,
             const.CONF_SUPPORTING_AREA_ENTITY: "sensor.bob_area",
             const.CONF_SUPPORTING_FLOOR_ENTITY: "sensor.bob_floor",
         }
@@ -650,6 +657,7 @@ async def test_add_person_supporting_tracker(
         (bob,) = entry.runtime_data.people.values()
         assert bob.supporting_area_entity == "sensor.bob_area"
         assert bob.supporting_floor_entity == "sensor.bob_floor"
+        assert bob.supporting_settle_seconds == 45
 
 
 @pytest.mark.parametrize(
@@ -736,7 +744,11 @@ async def test_reconfigure_person_rename_keeps_entity(
         subentry = entry.subentries[alice_id]
         assert subentry.title == "Alicia"
         assert subentry.unique_id == "alicia"
-        assert subentry.data == {const.CONF_PERSON_NAME: "Alicia", const.CONF_TTL: 60}
+        assert subentry.data == {
+            const.CONF_PERSON_NAME: "Alicia",
+            const.CONF_TTL: 60,
+            const.CONF_SUPPORTING_SETTLE: 60,
+        }
         assert entry.runtime_data.people[alice_id].name == "Alicia"
         assert _tracker_entity_ids(hass, entry) == [entity_id]
         assert _tracker_entity_ids(hass, entry, "image") == [image_entity_id]

@@ -43,7 +43,7 @@ from .test_presence_recheck import (
 from .test_supporting_attributes import AREA_ENTITY, _house
 from .test_state_lifetime import _tracker_attributes
 
-SETTLE = timedelta(seconds=const.SUPPORTING_SETTLE_SECONDS)
+SETTLE = timedelta(seconds=const.DEFAULT_SUPPORTING_SETTLE_SECONDS)
 BOB_AREA_ENTITY = "sensor.bob_area"
 PHONE = "device_tracker.alice_phone"
 GARDEN_CAMERA = "camera.garden"
